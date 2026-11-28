@@ -11,71 +11,79 @@
 
 export const GESTURES = {
   NONE: 'NONE',
-  INDEX_POINT: 'INDEX_POINT',   // Draw in 2D, Point/Raycast in 3D
-  PINCH: 'PINCH',               // Select / Activate tool / Pick object
-  OPEN_PALM: 'OPEN_PALM',       // Pause drawing / Hover
-  TWO_FINGERS: 'TWO_FINGERS',   // Eraser mode / Tool switch / Rotate object
-  CLOSED_FIST: 'CLOSED_FIST',   // Stop drawing / Grab & Move 3D object
+  ONE_FINGER: 'ONE_FINGER',     // Index finger only: Write and draw in air
+  OPEN_PALM: 'OPEN_PALM',       // All 5 fingers extended: Real-time eraser
+  CLOSED_FIST: 'CLOSED_FIST',   // Closed fist: Pause drawing & stop interaction
+  PINCH: 'PINCH',               // Thumb + Index: Select tools & interact with 3D objects
+  TWO_FINGERS: 'TWO_FINGERS',   // Two fingers: Switch tools or move between options
   SCALE_UP: 'SCALE_UP',         // Both hands moving apart
   SCALE_DOWN: 'SCALE_DOWN'      // Both hands moving closer
 };
 
 export const GESTURE_INFO = {
-  INDEX_POINT: {
-    name: 'Index Pointing',
-    action2D: 'Air Drawing (Continuous Stroke)',
-    action3D: 'Point & Raycast Selection',
-    color: '#00f0ff',
-    badge: 'DRAWING'
-  },
-  PINCH: {
-    name: 'Thumb & Index Pinch',
-    action2D: 'Select / Pick Tool',
-    action3D: 'Grab & Scale Object',
-    color: '#f59e0b',
-    badge: 'SELECT'
+  ONE_FINGER: {
+    name: 'One Finger (Index)',
+    action2D: 'Write & Draw in Air',
+    action3D: 'Point & Raycast Aim',
+    color: '#0284c7', // Cobalt / Cyan
+    badge: 'DRAWING',
+    icon: '☝️'
   },
   OPEN_PALM: {
     name: 'Open Palm',
-    action2D: 'Pause Drawing (Hover)',
-    action3D: 'Pan / Hover Mode',
-    color: '#10b981',
-    badge: 'PAUSED'
-  },
-  TWO_FINGERS: {
-    name: 'Two Fingers Extended',
-    action2D: 'Eraser Mode',
-    action3D: 'Rotate 3D Object',
-    color: '#8b5cf6',
-    badge: 'ERASER'
+    action2D: 'Real-Time Eraser',
+    action3D: 'Deselect / Clear',
+    color: '#e11d48', // Coral Rose
+    badge: 'ERASING',
+    icon: '✋'
   },
   CLOSED_FIST: {
     name: 'Closed Fist',
-    action2D: 'Stop Drawing',
+    action2D: 'Pause Drawing (Stopped)',
+    action3D: 'Pause / Orbit Camera',
+    color: '#d97706', // Amber
+    badge: 'PAUSED',
+    icon: '✊'
+  },
+  PINCH: {
+    name: 'Pinch (Thumb + Index)',
+    action2D: 'Select Tool / Option',
     action3D: 'Grab & Move 3D Object',
-    color: '#ff5c72',
-    badge: 'GRAB / MOVE'
+    color: '#7c3aed', // Violet
+    badge: 'SELECT',
+    icon: '🤏'
+  },
+  TWO_FINGERS: {
+    name: 'Two Fingers Extended',
+    action2D: 'Switch Tools / Palettes',
+    action3D: 'Rotate 3D Object',
+    color: '#2563eb', // Cobalt Blue
+    badge: 'SWITCH TOOL',
+    icon: '✌️'
   },
   SCALE_UP: {
     name: 'Both Hands Spread',
     action2D: 'Zoom In Canvas',
-    action3D: 'Scale Up 3D Object',
-    color: '#38bdf8',
-    badge: 'SCALE UP'
+    action3D: 'Scale Up 3D Model',
+    color: '#0284c7',
+    badge: 'SCALE UP',
+    icon: '👐'
   },
   SCALE_DOWN: {
     name: 'Both Hands Closer',
     action2D: 'Zoom Out Canvas',
-    action3D: 'Scale Down 3D Object',
-    color: '#e879f9',
-    badge: 'SCALE DOWN'
+    action3D: 'Scale Down 3D Model',
+    color: '#9333ea',
+    badge: 'SCALE DOWN',
+    icon: '🤲'
   },
   NONE: {
     name: 'Tracking Hand...',
     action2D: 'Positioning',
     action3D: 'Idle',
     color: '#64748b',
-    badge: 'STANDBY'
+    badge: 'STANDBY',
+    icon: '🖐️'
   }
 };
 
@@ -88,7 +96,6 @@ export function dist(p1, p2) {
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
-// 2D distance for screen space
 export function dist2D(p1, p2) {
   if (!p1 || !p2) return 999;
   const dx = p1.x - p2.x;
@@ -116,7 +123,7 @@ export function isFingerExtended(landmarks, tipIdx, pipIdx, mcpIdx) {
 /**
  * Checks if thumb is extended
  */
-export function isThumbExtended(landmarks, handedness = 'Right') {
+export function isThumbExtended(landmarks) {
   const wrist = landmarks[0];
   const thumbTip = landmarks[4];
   const thumbIp = landmarks[3];
@@ -125,10 +132,9 @@ export function isThumbExtended(landmarks, handedness = 'Right') {
   const tipDist = dist(thumbTip, wrist);
   const ipDist = dist(thumbIp, wrist);
   const mcpDist = dist(landmarks[2], wrist);
-
-  // Also check lateral angle separation from index MCP
   const tipToIndex = dist(thumbTip, indexMcp);
-  return tipDist > ipDist && tipDist > mcpDist && tipToIndex > 0.12;
+
+  return tipDist > ipDist && tipDist > mcpDist && tipToIndex > 0.11;
 }
 
 /**
@@ -137,7 +143,6 @@ export function isThumbExtended(landmarks, handedness = 'Right') {
 export function classifySingleHandGesture(landmarks, handedness = 'Right') {
   if (!landmarks || landmarks.length < 21) return GESTURES.NONE;
 
-  const wrist = landmarks[0];
   const thumbTip = landmarks[4];
   const indexTip = landmarks[8];
   const middleTip = landmarks[12];
@@ -148,17 +153,15 @@ export function classifySingleHandGesture(landmarks, handedness = 'Right') {
   const middleExtended = isFingerExtended(landmarks, 12, 10, 9);
   const ringExtended = isFingerExtended(landmarks, 16, 14, 13);
   const pinkyExtended = isFingerExtended(landmarks, 20, 18, 17);
-  const thumbExt = isThumbExtended(landmarks, handedness);
+  const thumbExt = isThumbExtended(landmarks);
 
-  // Pinch check: Distance between thumb tip and index tip is small
+  // 1. PINCH: Distance between thumb tip and index tip is very small (< 0.06)
   const pinchDist = dist2D(thumbTip, indexTip);
-  const isPinching = pinchDist < 0.075;
-
-  if (isPinching) {
+  if (pinchDist < 0.065) {
     return GESTURES.PINCH;
   }
 
-  // Closed Fist: All 4 fingers are curled, tips close to wrist or MCPs
+  // 2. CLOSED FIST: All 4 main fingers curled tight
   const indexCurled = !indexExtended;
   const middleCurled = !middleExtended;
   const ringCurled = !ringExtended;
@@ -168,24 +171,25 @@ export function classifySingleHandGesture(landmarks, handedness = 'Right') {
     return GESTURES.CLOSED_FIST;
   }
 
-  // Two fingers extended (Index & Middle extended, Ring & Pinky curled)
+  // 3. OPEN PALM (ERASER): All 5 fingers extended outward
+  // Clear distinction: at least 4 fingers extended, including index, middle, ring, pinky
+  if (indexExtended && middleExtended && ringExtended && pinkyExtended) {
+    return GESTURES.OPEN_PALM;
+  }
+
+  // 4. TWO FINGERS: Index & Middle extended, Ring & Pinky curled
   if (indexExtended && middleExtended && ringCurled && pinkyCurled) {
     return GESTURES.TWO_FINGERS;
   }
 
-  // Index Pointing (Index extended, Middle, Ring & Pinky curled)
+  // 5. ONE FINGER (DRAWING): Index extended, Middle, Ring & Pinky curled
   if (indexExtended && middleCurled && ringCurled && pinkyCurled) {
-    return GESTURES.INDEX_POINT;
+    return GESTURES.ONE_FINGER;
   }
 
-  // Open Palm: All 5 fingers extended
-  if (indexExtended && middleExtended && ringExtended && pinkyExtended && (thumbExt || pinchDist > 0.15)) {
-    return GESTURES.OPEN_PALM;
-  }
-
-  // If index is extended but middle is slightly ambiguous
+  // Fallback: If index is extended and at most 1 other finger is ambiguous
   if (indexExtended && ringCurled && pinkyCurled) {
-    return GESTURES.INDEX_POINT;
+    return GESTURES.ONE_FINGER;
   }
 
   return GESTURES.NONE;
@@ -197,18 +201,15 @@ export function classifySingleHandGesture(landmarks, handedness = 'Right') {
 export function classifyMultiHandGesture(handsLandmarks, prevTwoHandDist = null) {
   if (!handsLandmarks || handsLandmarks.length < 2) return null;
 
-  const hand1 = handsLandmarks[0];
-  const hand2 = handsLandmarks[1];
-
-  const wrist1 = hand1[0];
-  const wrist2 = hand2[0];
+  const wrist1 = handsLandmarks[0][0];
+  const wrist2 = handsLandmarks[1][0];
   const currentDist = dist2D(wrist1, wrist2);
 
   if (prevTwoHandDist !== null) {
     const diff = currentDist - prevTwoHandDist;
-    if (diff > 0.02) {
+    if (diff > 0.025) {
       return { gesture: GESTURES.SCALE_UP, currentDist, delta: diff };
-    } else if (diff < -0.02) {
+    } else if (diff < -0.025) {
       return { gesture: GESTURES.SCALE_DOWN, currentDist, delta: diff };
     }
   }
@@ -234,7 +235,6 @@ export class LandmarkSmoother {
 
     const smoothed = currentLandmarks.map((curr, idx) => {
       const prev = this.prevLandmarks[idx];
-      // Adaptive alpha: if velocity is high, increase alpha for instant responsiveness
       const velocity = dist2D(curr, prev);
       const adaptiveAlpha = Math.min(0.9, Math.max(this.alpha, this.alpha + velocity * 2.5));
 
@@ -251,5 +251,38 @@ export class LandmarkSmoother {
 
   reset() {
     this.prevLandmarks = null;
+  }
+}
+
+/**
+ * Gesture Debouncer: Prevents accidental switching between gestures
+ */
+export class GestureDebouncer {
+  constructor(requiredFrames = 3) {
+    this.requiredFrames = requiredFrames;
+    this.currentGesture = GESTURES.NONE;
+    this.candidateGesture = GESTURES.NONE;
+    this.candidateCount = 0;
+  }
+
+  update(rawGesture) {
+    if (rawGesture === this.candidateGesture) {
+      this.candidateCount++;
+    } else {
+      this.candidateGesture = rawGesture;
+      this.candidateCount = 1;
+    }
+
+    if (this.candidateCount >= this.requiredFrames) {
+      this.currentGesture = this.candidateGesture;
+    }
+
+    return this.currentGesture;
+  }
+
+  reset() {
+    this.currentGesture = GESTURES.NONE;
+    this.candidateGesture = GESTURES.NONE;
+    this.candidateCount = 0;
   }
 }

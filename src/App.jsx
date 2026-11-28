@@ -90,7 +90,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100 select-none">
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-50/60 text-slate-900 select-none">
       {/* Top Header Bar */}
       <TopBar
         projectName={projectName}

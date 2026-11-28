@@ -8,41 +8,40 @@ import {
   Zap,
   ArrowRight,
   EyeOff,
-  Palette,
-  Maximize2
+  Palette
 } from 'lucide-react';
 
 export default function HomeHero({ onStartCreating, onExplore3D, onTryAI }) {
   return (
-    <div className="flex flex-col h-full max-w-6xl mx-auto p-4 sm:p-6 gap-8 overflow-y-auto">
+    <div className="flex flex-col h-full max-w-6xl mx-auto p-4 sm:p-6 gap-6 overflow-y-auto">
       {/* Hero Banner Section */}
-      <div className="relative rounded-2xl glass-panel tech-corners p-6 sm:p-10 overflow-hidden border border-cyan-500/30">
-        {/* Ambient Holographic Light Cones */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-10 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative rounded-3xl glass-panel tech-corners p-6 sm:p-10 overflow-hidden border border-sky-200 shadow-sm bg-gradient-to-br from-white/95 via-sky-50/70 to-purple-50/60">
+        {/* Ambient Subtle Gradients */}
+        <div className="absolute top-0 right-1/4 w-96 h-96 bg-sky-200/40 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 right-10 w-96 h-96 bg-purple-200/35 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-2xl flex flex-col gap-4">
           <div className="flex items-center gap-2">
             <span className="holo-badge">
-              <Zap className="w-3.5 h-3.5 text-cyan-400" />
-              <span>NEXT-GEN SPATIAL COMPUTING STUDIO</span>
+              <Zap className="w-3.5 h-3.5 text-blue-600" />
+              <span>SPATIAL COMPUTING AIR STUDIO</span>
             </span>
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-              <EyeOff className="w-3 h-3 text-emerald-400" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+              <EyeOff className="w-3 h-3 text-emerald-600" />
               <span>Face & Video Strictly Hidden</span>
             </span>
           </div>
 
-          <h1 className="font-display font-extrabold text-3xl sm:text-5xl text-white leading-tight">
+          <h1 className="font-display font-black text-3xl sm:text-5xl text-slate-900 leading-tight">
             HOLOGRAPHIC <br />
-            <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-purple-400 bg-clip-text text-transparent glow-cyan">
+            <span className="bg-gradient-to-r from-blue-700 via-indigo-600 to-purple-700 bg-clip-text text-transparent">
               DESIGNER
             </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-300 font-body leading-relaxed">
-            Transform your ordinary laptop webcam into an interactive sci-fi holographic design studio. 
-            Draw glowing 2D art in thin air, shape interactive 3D spatial models, and orchestrate virtual objects using real-time computer vision hand gestures.
+          <p className="text-sm sm:text-base text-slate-700 font-body leading-relaxed">
+            Transform your ordinary laptop webcam into an interactive spatial studio. 
+            Write and draw with one finger in the air, erase in real time with an open palm, shape interactive 3D models, and command virtual entities using computer vision hand gestures.
           </p>
 
           {/* Action CTAs */}
@@ -51,7 +50,7 @@ export default function HomeHero({ onStartCreating, onExplore3D, onTryAI }) {
               onClick={onStartCreating}
               className="holo-btn-primary px-6 py-3 text-sm flex items-center gap-2"
             >
-              <span>START CREATING IN AIR</span>
+              <span>START AIR DRAWING</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
@@ -59,15 +58,15 @@ export default function HomeHero({ onStartCreating, onExplore3D, onTryAI }) {
               onClick={onExplore3D}
               className="holo-btn-secondary px-5 py-3 text-sm flex items-center gap-2"
             >
-              <Box className="w-4 h-4 text-cyan-400" />
+              <Box className="w-4 h-4 text-blue-600" />
               <span>Launch 3D Studio</span>
             </button>
 
             <button
               onClick={onTryAI}
-              className="px-4 py-3 rounded-lg border border-purple-500/40 bg-purple-500/15 text-purple-300 hover:bg-purple-500/25 text-xs font-mono flex items-center gap-1.5 transition-all"
+              className="px-4 py-3 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 hover:bg-purple-100 text-xs font-mono font-semibold flex items-center gap-1.5 transition-all shadow-sm"
             >
-              <Bot className="w-4 h-4 text-purple-400" />
+              <Bot className="w-4 h-4 text-purple-600" />
               <span>HOLO AI Assistant</span>
             </button>
           </div>
@@ -76,17 +75,15 @@ export default function HomeHero({ onStartCreating, onExplore3D, onTryAI }) {
         {/* Floating 3D Holographic Hand Graphic */}
         <div className="hidden lg:block absolute right-8 top-1/2 -translate-y-1/2 w-80 h-80 pointer-events-none">
           <div className="relative w-full h-full flex items-center justify-center">
-            {/* Concentric Radar Rings */}
-            <div className="absolute w-72 h-72 rounded-full border border-cyan-500/20 animate-spin" style={{ animationDuration: '20s' }} />
-            <div className="absolute w-56 h-56 rounded-full border border-dashed border-purple-500/30 animate-spin" style={{ animationDuration: '15s', animationDirection: 'reverse' }} />
-            <div className="absolute w-40 h-40 rounded-full border border-cyan-400/40" />
+            <div className="absolute w-72 h-72 rounded-full border border-sky-300/40 animate-spin" style={{ animationDuration: '20s' }} />
+            <div className="absolute w-56 h-56 rounded-full border border-dashed border-purple-300/50 animate-spin" style={{ animationDuration: '15s', animationDirection: 'reverse' }} />
+            <div className="absolute w-40 h-40 rounded-full border border-blue-400/40" />
 
-            {/* Glowing Digital Hand Hologram */}
             <div className="relative z-10 flex flex-col items-center justify-center">
-              <div className="w-32 h-32 rounded-2xl bg-gradient-to-tr from-cyan-500/20 to-purple-500/20 border border-cyan-400/60 backdrop-blur-md flex items-center justify-center shadow-2xl shadow-cyan-500/30">
-                <Hand className="w-16 h-16 text-cyan-300 animate-pulse" />
+              <div className="w-32 h-32 rounded-2xl bg-gradient-to-tr from-sky-100 to-purple-100 border border-sky-300 backdrop-blur-md flex items-center justify-center shadow-lg shadow-blue-500/10">
+                <Hand className="w-16 h-16 text-blue-600 animate-pulse" />
               </div>
-              <span className="font-mono text-xs text-cyan-300 mt-3 bg-slate-950/80 px-2.5 py-1 rounded border border-cyan-500/40">
+              <span className="font-mono text-xs text-blue-800 font-bold mt-3 bg-white/90 px-3 py-1 rounded-lg border border-sky-200 shadow-sm">
                 21-POINT SKELETON TRACKING
               </span>
             </div>
@@ -97,41 +94,41 @@ export default function HomeHero({ onStartCreating, onExplore3D, onTryAI }) {
       {/* Feature Capabilities Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Feature 1 */}
-        <div className="glass-panel p-5 rounded-xl border border-cyan-500/20 flex flex-col gap-3 group hover:border-cyan-400/50 transition-all">
-          <div className="w-10 h-10 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+        <div className="glass-panel p-5 rounded-2xl border border-sky-200 flex flex-col gap-3 group hover:border-blue-400 transition-all shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-blue-600">
             <EyeOff className="w-5 h-5" />
           </div>
-          <h3 className="font-tech font-bold text-lg text-slate-100">
-            Dark Holographic Vision
+          <h3 className="font-tech font-bold text-lg text-slate-900">
+            Dedicated Dark Sensor Window
           </h3>
-          <p className="text-xs font-mono text-slate-400 leading-relaxed">
-            Zero webcam feed exposure. Your face and room remain strictly private while MediaPipe generates a digital holographic skeleton over a deep space coordinate field.
+          <p className="text-xs font-mono text-slate-600 leading-relaxed">
+            The overall studio is bright and clean, while the dedicated tracking window stays deep black/navy. Your face and room remain 100% private.
           </p>
         </div>
 
         {/* Feature 2 */}
-        <div className="glass-panel p-5 rounded-xl border border-cyan-500/20 flex flex-col gap-3 group hover:border-cyan-400/50 transition-all">
-          <div className="w-10 h-10 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+        <div className="glass-panel p-5 rounded-2xl border border-sky-200 flex flex-col gap-3 group hover:border-blue-400 transition-all shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600">
             <Palette className="w-5 h-5" />
           </div>
-          <h3 className="font-tech font-bold text-lg text-slate-100">
-            2D Air Drawing Studio
+          <h3 className="font-tech font-bold text-lg text-slate-900">
+            One Finger Draw & Open Palm Erase
           </h3>
-          <p className="text-xs font-mono text-slate-400 leading-relaxed">
-            Draw in the air with your index finger. Smooth Bézier interpolation, laser neon brushes, two-finger gesture eraser mode, and high-resolution PNG export.
+          <p className="text-xs font-mono text-slate-600 leading-relaxed">
+            Write with your index finger. Erase wherever your open palm glides across the drawing. Fist pauses, pinch selects, and two fingers switch tools.
           </p>
         </div>
 
         {/* Feature 3 */}
-        <div className="glass-panel p-5 rounded-xl border border-cyan-500/20 flex flex-col gap-3 group hover:border-cyan-400/50 transition-all">
-          <div className="w-10 h-10 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+        <div className="glass-panel p-5 rounded-2xl border border-sky-200 flex flex-col gap-3 group hover:border-blue-400 transition-all shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
             <Box className="w-5 h-5" />
           </div>
-          <h3 className="font-tech font-bold text-lg text-slate-100">
-            Three.js 3D Studio & HOLO AI
+          <h3 className="font-tech font-bold text-lg text-slate-900">
+            Interactive 3D Three.js Studio
           </h3>
-          <p className="text-xs font-mono text-slate-400 leading-relaxed">
-            Interactive Three.js 3D space. Grab and move objects with your fist, rotate with peace fingers, scale with two hands, or prompt HOLO AI to generate futuristic buildings.
+          <p className="text-xs font-mono text-slate-600 leading-relaxed">
+            Shape spatial geometric primitives and cyber towers. Rotate and move objects with hand gestures, or instruct HOLO AI to construct designs.
           </p>
         </div>
       </div>

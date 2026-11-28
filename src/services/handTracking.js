@@ -3,6 +3,7 @@ import {
   classifySingleHandGesture,
   classifyMultiHandGesture,
   LandmarkSmoother,
+  GestureDebouncer,
   GESTURES
 } from './gestureEngine';
 
@@ -27,6 +28,7 @@ class HandTrackingService {
     this.gestureListeners = new Set();
 
     this.smoothers = [new LandmarkSmoother(0.58), new LandmarkSmoother(0.58)];
+    this.debouncers = [new GestureDebouncer(3), new GestureDebouncer(3)];
     this.lastVideoTime = -1;
     this.fps = 0;
     this.frameCount = 0;
@@ -36,7 +38,7 @@ class HandTrackingService {
     // Simulation state (for testing without camera)
     this.isSimulating = false;
     this.simulationPos = { x: 0.5, y: 0.5 };
-    this.simulationGesture = GESTURES.INDEX_POINT;
+    this.simulationGesture = GESTURES.ONE_FINGER;
 
     // Camera settings
     this.cameraSensitivity = 1.0;
@@ -281,8 +283,10 @@ class HandTrackingService {
       const smoother = this.smoothers[index] || this.smoothers[0];
       const smoothedLandmarks = smoother.smooth(mirroredLandmarks);
 
-      // Classify gesture
-      const gesture = classifySingleHandGesture(smoothedLandmarks, handedness);
+      // Classify gesture and debounce to prevent accidental switching
+      const rawGesture = classifySingleHandGesture(smoothedLandmarks, handedness);
+      const debouncer = this.debouncers[index] || this.debouncers[0];
+      const gesture = debouncer.update(rawGesture);
       detectedGestures.push(gesture);
 
       processedHands.push({
@@ -411,11 +415,13 @@ class HandTrackingService {
     ];
 
     // Adjust fingers according to simulated gesture
-    if (gesture === GESTURES.INDEX_POINT) {
-      // Middle, Ring, Pinky curled
+    if (gesture === GESTURES.ONE_FINGER) {
+      // Index extended only, Middle, Ring, Pinky curled
       [10, 11, 12, 14, 15, 16, 18, 19, 20].forEach(i => {
         base[i].y += 0.12;
       });
+    } else if (gesture === GESTURES.OPEN_PALM) {
+      // All 5 extended (default outstretched hand)
     } else if (gesture === GESTURES.PINCH) {
       // Index tip meets thumb tip
       base[4].x = cx - 0.04;
@@ -431,7 +437,7 @@ class HandTrackingService {
         base[i].y += 0.12;
       });
     } else if (gesture === GESTURES.CLOSED_FIST) {
-      // All curled
+      // All curled into fist
       [3, 4, 7, 8, 11, 12, 15, 16, 19, 20].forEach(i => {
         base[i].y += 0.15;
       });

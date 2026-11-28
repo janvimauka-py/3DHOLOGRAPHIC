@@ -9,8 +9,6 @@ import {
   Terminal,
   Zap,
   CheckCircle2,
-  Cpu,
-  Layers,
   ArrowRight,
   Sliders
 } from 'lucide-react';
@@ -31,7 +29,7 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Greetings, Architect. I am HOLO AI — your holographic spatial design intelligence. You can command me to construct 3D geometries, assemble futuristic architectures, manipulate transformations, and orchestrate materials.',
+      text: 'Greetings, Architect. I am HOLO AI — your spatial intelligence assistant. You can command me to construct 3D geometries, assemble futuristic architectures, manipulate transformations, and adjust materials.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       actionTaken: null
     }
@@ -61,7 +59,6 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
 
   /**
    * Real Natural Language Command Processor
-   * Maps user intent to genuine workspace executions
    */
   const processCommand = (cmdText) => {
     const text = cmdText.trim().toLowerCase();
@@ -69,19 +66,19 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
     let reply = '';
 
     if (text.includes('blue sphere') || (text.includes('sphere') && text.includes('blue'))) {
-      action = { type: 'CREATE_SHAPE', shape: 'Sphere', color: '#3b82f6' };
+      action = { type: 'CREATE_SHAPE', shape: 'Sphere', color: '#1d4ed8' };
       reply = 'Synthesized a holographic electric-blue sphere in the center coordinate field.';
     } else if (text.includes('three cubes') || text.includes('3 cubes')) {
-      action = { type: 'CREATE_MULTIPLE', shape: 'Cube', count: 3, color: '#00f0ff' };
+      action = { type: 'CREATE_MULTIPLE', shape: 'Cube', count: 3, color: '#0284c7' };
       reply = 'Arraying 3 precision holographic cubes in triangular lattice formation.';
     } else if (text.includes('purple cylinder') || (text.includes('cylinder') && text.includes('purple'))) {
-      action = { type: 'CREATE_SHAPE', shape: 'Cylinder', color: '#a855f7' };
+      action = { type: 'CREATE_SHAPE', shape: 'Cylinder', color: '#7c3aed' };
       reply = 'Constructed a high-frequency neon violet cylinder with glowing wireframe boundary.';
     } else if (text.includes('futuristic building') || text.includes('building') || text.includes('skyscraper') || text.includes('tower')) {
-      action = { type: 'CREATE_SHAPE', shape: 'Holo Tower', color: '#00f0ff' };
+      action = { type: 'CREATE_SHAPE', shape: 'Holo Tower', color: '#0284c7' };
       reply = 'Assembled multi-tier modular holographic cyber skyscraper with illuminated spire.';
     } else if (text.includes('torus') || text.includes('donut') || text.includes('ring')) {
-      const color = text.includes('cyan') ? '#00f0ff' : text.includes('gold') ? '#f59e0b' : '#00f0ff';
+      const color = text.includes('cyan') ? '#0284c7' : text.includes('gold') ? '#d97706' : '#0284c7';
       action = { type: 'CREATE_SHAPE', shape: 'Torus', color };
       reply = `Generated quantum holographic torus in ${color} harmonic spectrum.`;
     } else if (text.includes('rotate') || text.includes('spin')) {
@@ -91,10 +88,10 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
       action = { type: 'CLEAR_WORKSPACE' };
       reply = 'Workspace initialized. All active holographic entities purged from cache.';
     } else if (text.includes('cube') || text.includes('box')) {
-      action = { type: 'CREATE_SHAPE', shape: 'Cube', color: '#00f0ff' };
+      action = { type: 'CREATE_SHAPE', shape: 'Cube', color: '#0284c7' };
       reply = 'Constructing monolithic holographic cube.';
     } else if (text.includes('pyramid') || text.includes('cone')) {
-      action = { type: 'CREATE_SHAPE', shape: 'Pyramid', color: '#ff5c72' };
+      action = { type: 'CREATE_SHAPE', shape: 'Pyramid', color: '#f43f5e' };
       reply = 'Synthesized holographic laser coral pyramid structure.';
     } else if (text.includes('scale') || text.includes('resize') || text.includes('bigger')) {
       action = { type: 'SCALE_SELECTED', factor: 1.5 };
@@ -103,8 +100,7 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
       action = { type: 'EXPORT_SCENE' };
       reply = 'Commencing GLTF 3D scene compilation and file export.';
     } else {
-      // Default intelligent fallback: parse geometric intent
-      action = { type: 'CREATE_SHAPE', shape: 'Cube', color: '#00f0ff' };
+      action = { type: 'CREATE_SHAPE', shape: 'Cube', color: '#0284c7' };
       reply = `Recognized design prompt "${cmdText}". Executing spatial instantiation.`;
     }
 
@@ -129,7 +125,6 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
     setTimeout(() => {
       const { action, reply } = processCommand(userText);
 
-      // Execute on real workspace
       if (onExecuteCommand && action) {
         onExecuteCommand(action);
       }
@@ -164,22 +159,21 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
   return (
     <div className="flex flex-col h-full max-w-5xl mx-auto p-2 sm:p-4 gap-4">
       {/* Top AI Avatar & Status HUD */}
-      <div className="glass-panel tech-corners p-4 rounded-xl flex items-center justify-between">
+      <div className="glass-panel tech-corners p-4 rounded-2xl flex items-center justify-between border border-sky-200 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="relative w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500 to-purple-600 p-[2px] shadow-lg shadow-cyan-500/20">
-            <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center relative overflow-hidden">
-              <Bot className="w-6 h-6 text-cyan-300 relative z-10" />
-              {/* Pulsing AI Reactor Waves */}
-              <div className="absolute inset-0 bg-cyan-500/20 animate-pulse" />
+          <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-purple-600 p-[2px] shadow-sm">
+            <div className="w-full h-full bg-white rounded-[14px] flex items-center justify-center relative overflow-hidden">
+              <Bot className="w-6 h-6 text-blue-600 relative z-10" />
+              <div className="absolute inset-0 bg-blue-100/50 animate-pulse" />
             </div>
           </div>
 
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-display font-bold text-lg text-white">HOLO AI</h2>
+              <h2 className="font-display font-bold text-lg text-slate-900">HOLO AI</h2>
               <span className="holo-badge">v2.4 ONLINE</span>
             </div>
-            <p className="text-xs text-slate-400 font-mono">
+            <p className="text-xs text-slate-600 font-mono">
               Natural Language 3D Spatial Synthesis Engine
             </p>
           </div>
@@ -189,21 +183,21 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setSpeechEnabled(!speechEnabled)}
-            className={`p-2 rounded-lg border text-xs font-mono transition-all flex items-center gap-1.5 ${
+            className={`px-3 py-2 rounded-xl border text-xs font-mono transition-all flex items-center gap-1.5 shadow-sm ${
               speechEnabled
-                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
-                : 'bg-slate-800 text-slate-400 border-slate-700'
+                ? 'bg-blue-50 text-blue-800 border-blue-300'
+                : 'bg-white text-slate-500 border-slate-200'
             }`}
             title="AI Voice Synthesis"
           >
-            {speechEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            {speechEnabled ? <Volume2 className="w-4 h-4 text-blue-600" /> : <VolumeX className="w-4 h-4" />}
             <span className="hidden sm:inline">Voice Synthesizer: {speechEnabled ? 'ON' : 'MUTED'}</span>
           </button>
 
           <button
             onClick={() => setShowConfig(!showConfig)}
-            className="p-2 rounded-lg border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-cyan-300"
-            title="Settings & API Key"
+            className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-blue-600 shadow-sm"
+            title="Settings"
           >
             <Sliders className="w-4 h-4" />
           </button>
@@ -212,10 +206,10 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
 
       {/* Optional API Key Drawer */}
       {showConfig && (
-        <div className="glass-panel p-3 rounded-xl border border-cyan-500/30 flex flex-col gap-2 text-xs">
-          <div className="text-slate-300 font-mono font-semibold flex items-center justify-between">
+        <div className="glass-panel p-3.5 rounded-2xl border border-sky-200 flex flex-col gap-2 text-xs shadow-sm">
+          <div className="text-slate-800 font-mono font-bold flex items-center justify-between">
             <span>AI ENGINE CONFIGURATION</span>
-            <span className="text-cyan-400">Default: Local Ultra-Fast NLP Engine (Active)</span>
+            <span className="text-blue-600">Default: Local Ultra-Fast NLP Engine (Active)</span>
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -223,7 +217,7 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
               placeholder="Optional: Enter Gemini API key for external LLM reasoning"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 font-mono"
+              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500 font-mono shadow-sm"
             />
             <button
               onClick={() => alert('API configuration saved.')}
@@ -236,7 +230,7 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
       )}
 
       {/* Messages Terminal Scroll Area */}
-      <div className="flex-1 glass-panel tech-corners rounded-xl p-4 overflow-y-auto flex flex-col gap-3 min-h-[350px]">
+      <div className="flex-1 glass-panel tech-corners rounded-2xl p-4 overflow-y-auto flex flex-col gap-3 min-h-[350px] border border-sky-200 shadow-sm bg-white/70">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -245,33 +239,39 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
             }`}
           >
             <div
-              className={`p-3.5 rounded-xl border text-sm backdrop-blur-md shadow-md ${
+              className={`p-4 rounded-2xl border text-sm backdrop-blur-md shadow-sm ${
                 msg.role === 'user'
-                  ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-100 rounded-br-none'
-                  : 'bg-slate-900/80 border-slate-700/80 text-slate-200 rounded-bl-none'
+                  ? 'bg-blue-600 text-white border-blue-600 rounded-br-none'
+                  : 'bg-white text-slate-800 border-sky-100 rounded-bl-none'
               }`}
             >
               <div className="flex items-center gap-2 mb-1">
-                <span className="font-tech text-xs font-bold uppercase tracking-wider text-cyan-400">
+                <span className={`font-tech text-xs font-bold uppercase tracking-wider ${
+                  msg.role === 'user' ? 'text-blue-100' : 'text-blue-700'
+                }`}>
                   {msg.role === 'user' ? 'Architect' : 'HOLO AI'}
                 </span>
-                <span className="text-[10px] text-slate-500 font-mono">{msg.timestamp}</span>
+                <span className={`text-[10px] font-mono ${
+                  msg.role === 'user' ? 'text-blue-200' : 'text-slate-400'
+                }`}>
+                  {msg.timestamp}
+                </span>
               </div>
 
               <p className="leading-relaxed font-body">{msg.text}</p>
 
               {/* Action metadata badge if executed */}
               {msg.actionTaken && (
-                <div className="mt-2.5 pt-2 border-t border-cyan-500/20 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <div className="flex items-center gap-2 text-emerald-700 font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                     <span>ACTION EXECUTED: {msg.actionTaken.type} ({msg.actionTaken.shape || 'SCENE'})</span>
                   </div>
 
                   {onNavigateTo3D && (
                     <button
                       onClick={onNavigateTo3D}
-                      className="px-2.5 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 flex items-center gap-1 transition-all"
+                      className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center gap-1 transition-all shadow-sm"
                     >
                       <span>View in 3D Studio</span>
                       <ArrowRight className="w-3 h-3" />
@@ -284,8 +284,8 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
         ))}
 
         {isProcessing && (
-          <div className="self-start flex items-center gap-2 p-3 rounded-xl bg-slate-900/80 border border-cyan-500/30 text-cyan-400 font-mono text-xs">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+          <div className="self-start flex items-center gap-2 p-3 rounded-2xl bg-white border border-sky-200 text-blue-700 font-mono text-xs shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
             <span>HOLO AI synthesizing spatial geometry...</span>
           </div>
         )}
@@ -295,17 +295,15 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
 
       {/* Suggested Quick Action Chips */}
       <div className="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
-        <span className="text-xs font-mono text-slate-400 flex items-center gap-1 shrink-0">
-          <Sparkles className="w-3 h-3 text-cyan-400" />
+        <span className="text-xs font-mono text-slate-500 font-semibold flex items-center gap-1 shrink-0">
+          <Sparkles className="w-3.5 h-3.5 text-blue-600" />
           <span>Quick Prompts:</span>
         </span>
         {SUGGESTED_COMMANDS.map((prompt, idx) => (
           <button
             key={idx}
-            onClick={() => {
-              setInputCommand(prompt);
-            }}
-            className="px-2.5 py-1 rounded-full text-xs font-mono bg-slate-800/80 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 border border-slate-700 hover:border-cyan-500/40 whitespace-nowrap transition-all shrink-0"
+            onClick={() => setInputCommand(prompt)}
+            className="px-3 py-1 rounded-full text-xs font-mono bg-white hover:bg-sky-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-300 whitespace-nowrap transition-all shrink-0 shadow-sm"
           >
             {prompt}
           </button>
@@ -313,8 +311,8 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
       </div>
 
       {/* Input Command Console */}
-      <div className="flex items-center gap-2 glass-panel p-2 rounded-xl border border-cyan-500/30">
-        <div className="pl-3 text-cyan-400">
+      <div className="flex items-center gap-2 glass-panel p-2 rounded-2xl border border-sky-200 shadow-sm bg-white">
+        <div className="pl-3 text-blue-600">
           <Terminal className="w-4 h-4" />
         </div>
         <input
@@ -323,7 +321,7 @@ export default function HoloAIAssistant({ onExecuteCommand, onNavigateTo3D }) {
           onChange={(e) => setInputCommand(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Command HOLO AI (e.g. 'Create a blue sphere', 'Add three cubes', 'Build a futuristic skyscraper')..."
-          className="flex-1 bg-transparent border-none text-sm text-slate-100 placeholder-slate-500 focus:outline-none font-mono py-2"
+          className="flex-1 bg-transparent border-none text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-mono py-2"
         />
         <button
           onClick={handleSend}

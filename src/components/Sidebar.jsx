@@ -21,9 +21,9 @@ const NAV_ITEMS = [
 
 export default function Sidebar({ activeTab, onSelectTab }) {
   return (
-    <aside className="w-16 md:w-56 glass-panel border-r border-cyan-500/20 flex flex-col justify-between py-4 shrink-0 z-20">
-      <div className="flex flex-col gap-1 px-2 md:px-3">
-        <div className="px-3 py-2 text-[11px] font-mono font-semibold text-cyan-400 tracking-wider hidden md:block">
+    <aside className="w-16 md:w-56 bg-white/85 backdrop-blur-md border-r border-sky-100 flex flex-col justify-between py-4 shrink-0 z-20 shadow-sm">
+      <div className="flex flex-col gap-1.5 px-2 md:px-3">
+        <div className="px-3 py-2 text-[11px] font-mono font-bold text-blue-700 tracking-wider hidden md:block">
           STUDIO NAVIGATION
         </div>
 
@@ -37,18 +37,18 @@ export default function Sidebar({ activeTab, onSelectTab }) {
               onClick={() => onSelectTab(item.id)}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-tech font-bold text-sm transition-all duration-200 relative group ${
                 isActive
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-purple-500/10 text-cyan-300 border border-cyan-500/40 shadow-lg shadow-cyan-500/10'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                  ? 'bg-sky-50 text-blue-700 border border-sky-300 shadow-sm'
+                  : 'text-slate-600 hover:text-blue-700 hover:bg-slate-50'
               }`}
             >
-              {/* Active neon left border line */}
+              {/* Active indicator bar */}
               {isActive && (
-                <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-cyan-400 rounded-r shadow-[0_0_8px_#00f0ff]" />
+                <div className="absolute left-0 top-2 bottom-2 w-1.5 bg-blue-600 rounded-r-md shadow-sm" />
               )}
 
               <Icon
                 className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-110 ${
-                  isActive ? 'text-cyan-400' : 'text-slate-400'
+                  isActive ? 'text-blue-600' : 'text-slate-500'
                 }`}
               />
 
@@ -59,18 +59,18 @@ export default function Sidebar({ activeTab, onSelectTab }) {
       </div>
 
       {/* Bottom Tech Status Widget */}
-      <div className="px-3 hidden md:flex flex-col gap-2 pt-4 border-t border-cyan-500/20">
-        <div className="p-2.5 rounded-lg bg-slate-900/80 border border-cyan-500/20 flex flex-col gap-1 text-[11px] font-mono">
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-cyan-400 font-bold">CORE ENGINE:</span>
-            <span>v2.0</span>
+      <div className="px-3 hidden md:flex flex-col gap-2 pt-4 border-t border-sky-100">
+        <div className="p-3 rounded-xl bg-slate-50/90 border border-sky-200 flex flex-col gap-1.5 text-[11px] font-mono">
+          <div className="flex items-center justify-between text-slate-800 font-bold">
+            <span className="text-blue-700">SPATIAL CORE:</span>
+            <span>v2.2 ACTIVE</span>
           </div>
-          <div className="text-slate-400 text-[10px]">
+          <div className="text-slate-500 text-[10px]">
             MediaPipe + Three.js
           </div>
-          <div className="mt-1 flex items-center gap-1.5 text-emerald-400 text-[10px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-            <span>Dark Hand CV Ready</span>
+          <div className="flex items-center gap-1.5 text-emerald-700 text-[10px] font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+            <span>Dark Hand Sensor Ready</span>
           </div>
         </div>
       </div>

@@ -82,8 +82,8 @@ export default function ThreeModellingStudio({
     // Scene
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    scene.background = new THREE.Color(0x040814);
-    scene.fog = new THREE.FogExp2(0x040814, 0.035);
+    scene.background = new THREE.Color(0xf1f7fe);
+    scene.fog = new THREE.FogExp2(0xf1f7fe, 0.025);
 
     // Camera
     const camera = new THREE.PerspectiveCamera(
@@ -111,16 +111,16 @@ export default function ThreeModellingStudio({
     objectsGroupRef.current = objectsGroup;
 
     // Holographic Cyber Floor Grid
-    const gridHelper = new THREE.GridHelper(30, 30, 0x00f0ff, 0x1e3a8a);
+    const gridHelper = new THREE.GridHelper(30, 30, 0x0284c7, 0xbae6fd);
     gridHelper.position.y = -0.01;
     scene.add(gridHelper);
 
     // Subtle floor plane to catch soft reflections
     const floorGeo = new THREE.PlaneGeometry(40, 40);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x030611,
-      roughness: 0.2,
-      metalness: 0.8
+      color: 0xf8fafc,
+      roughness: 0.15,
+      metalness: 0.2
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
@@ -128,16 +128,17 @@ export default function ThreeModellingStudio({
     scene.add(floorMesh);
 
     // Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.1);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0x00f0ff, 1.5);
+    const dirLight = new THREE.DirectionalLight(0x0284c7, 1.6);
     dirLight.position.set(5, 12, 8);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const violetPointLight = new THREE.PointLight(0xa855f7, 2, 20);
-    violetPointLight.position.set(-6, 4, -4);
+    const violetPointLight = new THREE.PointLight(0x7c3aed, 1.8, 25);
+    violetPointLight.position.set(-6, 5, -4);
+    scene.add(violetPointLight);
     scene.add(violetPointLight);
 
     // Floating Dust Particles
@@ -494,7 +495,7 @@ export default function ThreeModellingStudio({
       mouseRef.current.y = -(indexTip.y * 2) + 1;
 
       // 1. Raycast on Pointing to auto-select hovered object if none selected
-      if (gesture === GESTURES.INDEX_POINT && cameraRef.current && objectsGroupRef.current) {
+      if (gesture === GESTURES.ONE_FINGER && cameraRef.current && objectsGroupRef.current) {
         raycasterRef.current.setFromCamera(mouseRef.current, cameraRef.current);
         const intersects = raycasterRef.current.intersectObjects(
           objectsGroupRef.current.children,
@@ -519,11 +520,10 @@ export default function ThreeModellingStudio({
         const dx = currentPos.x - prevPos.x;
         const dy = currentPos.y - prevPos.y;
 
-        // A. Closed Fist or Pinch: Grab & Move in 3D Space
-        if (gesture === GESTURES.CLOSED_FIST || gesture === GESTURES.PINCH) {
+        // A. Pinch or Grab: Move in 3D Space
+        if (gesture === GESTURES.PINCH) {
           selected.position.x += dx * 10;
           selected.position.y -= dy * 10;
-          // Depth movement based on hand Z coordinate if present
           if (Math.abs(currentPos.z - prevPos.z) > 0.01) {
             selected.position.z += (currentPos.z - prevPos.z) * 8;
           }
@@ -543,9 +543,15 @@ export default function ThreeModellingStudio({
           const s = Math.max(0.3, selected.scale.x - 0.03);
           selected.scale.set(s, s, s);
         }
+
+        // D. Open Palm: Deselect object
+        else if (gesture === GESTURES.OPEN_PALM) {
+          setSelectedId(null);
+          selectedObjectRef.current = null;
+        }
       }
 
-      // D. Fist or Open Palm in empty space: Orbit Camera
+      // E. Fist in empty space: Orbit Camera
       if (!selected && prevPos && cameraRef.current) {
         if (gesture === GESTURES.CLOSED_FIST) {
           const dx = currentPos.x - prevPos.x;
@@ -588,51 +594,51 @@ export default function ThreeModellingStudio({
   return (
     <div className="flex flex-col lg:flex-row h-full gap-4 p-2 sm:p-4">
       {/* 3D Viewport Workspace */}
-      <div className="flex-1 flex flex-col glass-panel tech-corners rounded-xl overflow-hidden relative min-h-[500px]">
+      <div className="flex-1 flex flex-col glass-panel tech-corners rounded-2xl overflow-hidden relative min-h-[500px]">
         {/* Top 3D Control Bar */}
-        <div className="flex flex-wrap items-center justify-between p-3 border-b border-cyan-500/20 bg-slate-900/60 backdrop-blur-md gap-2 z-10">
+        <div className="flex flex-wrap items-center justify-between p-3 border-b border-sky-100 bg-white/80 backdrop-blur-md gap-2 z-10">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-mono text-cyan-400 font-semibold mr-1">ADD 3D:</span>
+            <span className="text-xs font-mono text-blue-700 font-bold mr-1">ADD 3D:</span>
             <button
               onClick={() => handleAddShape(SHAPE_TYPES.CUBE)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 text-xs font-mono border border-slate-700"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-blue-700 text-xs font-mono border border-slate-200 shadow-sm"
             >
-              <Box className="w-3.5 h-3.5" />
+              <Box className="w-3.5 h-3.5 text-blue-600" />
               <span>Cube</span>
             </button>
             <button
               onClick={() => handleAddShape(SHAPE_TYPES.SPHERE)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 text-xs font-mono border border-slate-700"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-blue-700 text-xs font-mono border border-slate-200 shadow-sm"
             >
-              <Circle className="w-3.5 h-3.5" />
+              <Circle className="w-3.5 h-3.5 text-blue-600" />
               <span>Sphere</span>
             </button>
             <button
               onClick={() => handleAddShape(SHAPE_TYPES.CYLINDER)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 text-xs font-mono border border-slate-700"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-blue-700 text-xs font-mono border border-slate-200 shadow-sm"
             >
-              <Cylinder className="w-3.5 h-3.5" />
+              <Cylinder className="w-3.5 h-3.5 text-blue-600" />
               <span>Cylinder</span>
             </button>
             <button
               onClick={() => handleAddShape(SHAPE_TYPES.TORUS)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 text-xs font-mono border border-slate-700"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-blue-700 text-xs font-mono border border-slate-200 shadow-sm"
             >
-              <RotateCw className="w-3.5 h-3.5" />
+              <RotateCw className="w-3.5 h-3.5 text-blue-600" />
               <span>Torus</span>
             </button>
             <button
               onClick={() => handleAddShape(SHAPE_TYPES.PYRAMID)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800/80 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 text-xs font-mono border border-slate-700"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-blue-700 text-xs font-mono border border-slate-200 shadow-sm"
             >
-              <Pyramid className="w-3.5 h-3.5" />
+              <Pyramid className="w-3.5 h-3.5 text-blue-600" />
               <span>Pyramid</span>
             </button>
             <button
               onClick={() => handleAddShape(SHAPE_TYPES.TOWER)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 text-xs font-mono border border-purple-500/40"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-mono border border-purple-200 shadow-sm"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
               <span>Holo Tower</span>
             </button>
           </div>
@@ -664,32 +670,34 @@ export default function ThreeModellingStudio({
           className="flex-1 w-full h-full relative cursor-grab active:cursor-grabbing select-none"
         >
           {/* Active Gesture HUD Floating Pill */}
-          <div className="absolute top-4 left-4 z-10 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-cyan-500/40 text-xs font-mono text-cyan-300 pointer-events-none">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-            <span>3D GESTURE: {GESTURE_INFO[activeGesture]?.badge || activeGesture}</span>
-            <span className="text-slate-600">|</span>
-            <span className="text-slate-400">
-              {activeGesture === GESTURES.CLOSED_FIST
-                ? 'FIST: GRAB & MOVE IN 3D'
+          <div className="absolute top-4 left-4 z-10 flex items-center gap-2 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-sky-200 text-xs font-mono text-blue-800 shadow-sm pointer-events-none">
+            <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+            <span className="font-bold">3D GESTURE: {GESTURE_INFO[activeGesture]?.badge || activeGesture}</span>
+            <span className="text-slate-400">|</span>
+            <span className="text-slate-600">
+              {activeGesture === GESTURES.PINCH
+                ? 'PINCH: GRAB & MOVE OBJECT IN 3D'
                 : activeGesture === GESTURES.TWO_FINGERS
                 ? 'TWO FINGERS: ROTATE 3D'
-                : activeGesture === GESTURES.PINCH
-                ? 'PINCH: SCALE & TRANSFORM'
-                : activeGesture === GESTURES.INDEX_POINT
-                ? 'POINTING: RAYCAST SELECTION'
+                : activeGesture === GESTURES.ONE_FINGER
+                ? 'ONE FINGER: POINT & SELECT'
+                : activeGesture === GESTURES.CLOSED_FIST
+                ? 'CLOSED FIST: ORBIT CAMERA'
+                : activeGesture === GESTURES.OPEN_PALM
+                ? 'OPEN PALM: DESELECT'
                 : 'USE HAND GESTURES TO TRANSFORM 3D OBJECTS'}
             </span>
           </div>
 
           {/* Camera View Controls */}
-          <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 bg-slate-900/80 backdrop-blur-md p-1.5 rounded-lg border border-cyan-500/30">
+          <div className="absolute bottom-4 left-4 z-10 flex items-center gap-1.5 bg-white/90 backdrop-blur-md p-1.5 rounded-xl border border-sky-200 shadow-sm">
             <button
               onClick={() => {
                 if (cameraRef.current) {
                   cameraRef.current.position.z = Math.max(4, cameraRef.current.position.z - 1.5);
                 }
               }}
-              className="p-1 rounded bg-slate-800 text-slate-300 hover:text-cyan-300 text-xs"
+              className="p-1.5 rounded-lg bg-slate-50 text-slate-700 hover:text-blue-700 hover:bg-sky-50 text-xs border border-slate-200"
               title="Zoom In"
             >
               <ZoomIn className="w-4 h-4" />
@@ -700,7 +708,7 @@ export default function ThreeModellingStudio({
                   cameraRef.current.position.z = Math.min(25, cameraRef.current.position.z + 1.5);
                 }
               }}
-              className="p-1 rounded bg-slate-800 text-slate-300 hover:text-cyan-300 text-xs"
+              className="p-1.5 rounded-lg bg-slate-50 text-slate-700 hover:text-blue-700 hover:bg-sky-50 text-xs border border-slate-200"
               title="Zoom Out"
             >
               <ZoomOut className="w-4 h-4" />
@@ -712,7 +720,7 @@ export default function ThreeModellingStudio({
                   cameraRef.current.lookAt(0, 1, 0);
                 }
               }}
-              className="p-1 rounded bg-slate-800 text-slate-300 hover:text-cyan-300 text-xs"
+              className="p-1.5 rounded-lg bg-slate-50 text-slate-700 hover:text-blue-700 hover:bg-sky-50 text-xs border border-slate-200"
               title="Reset Camera View"
             >
               <RefreshCw className="w-4 h-4" />
@@ -721,38 +729,38 @@ export default function ThreeModellingStudio({
         </div>
 
         {/* Object Properties Inspector Bar */}
-        <div className="p-3 border-t border-cyan-500/20 bg-slate-900/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
+        <div className="p-3 border-t border-sky-100 bg-white/90 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-slate-400">Selected:</span>
-            <span className="text-xs font-mono text-cyan-300 font-bold">
+            <span className="text-xs font-mono text-slate-500 font-semibold">Selected:</span>
+            <span className="text-xs font-mono text-blue-700 font-bold">
               {selectedObjectRef.current?.name || 'None (Click object to select)'}
             </span>
 
             {selectedObjectRef.current && (
               <>
-                <div className="h-4 w-[1px] bg-slate-700" />
+                <div className="h-4 w-[1px] bg-slate-200" />
                 <button
                   onClick={handleDuplicate}
-                  className="p-1.5 rounded bg-slate-800 text-slate-300 hover:text-cyan-300 text-xs flex items-center gap-1 border border-slate-700"
+                  className="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 hover:text-blue-700 hover:bg-sky-50 text-xs font-mono flex items-center gap-1 border border-slate-200"
                   title="Duplicate Object"
                 >
-                  <Copy className="w-3.5 h-3.5" />
+                  <Copy className="w-3.5 h-3.5 text-blue-600" />
                   <span>Duplicate</span>
                 </button>
                 <button
                   onClick={handleResetTransforms}
-                  className="p-1.5 rounded bg-slate-800 text-slate-300 hover:text-cyan-300 text-xs flex items-center gap-1 border border-slate-700"
+                  className="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 hover:text-blue-700 hover:bg-sky-50 text-xs font-mono flex items-center gap-1 border border-slate-200"
                   title="Reset Position & Rotation"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
+                  <RefreshCw className="w-3.5 h-3.5 text-blue-600" />
                   <span>Reset Transform</span>
                 </button>
                 <button
                   onClick={handleDelete}
-                  className="p-1.5 rounded bg-rose-950/60 text-rose-300 hover:bg-rose-900/80 text-xs flex items-center gap-1 border border-rose-500/40"
+                  className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-mono flex items-center gap-1 border border-rose-200"
                   title="Delete Object"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
                   <span>Delete</span>
                 </button>
               </>
@@ -761,7 +769,7 @@ export default function ThreeModellingStudio({
 
           {/* Color Selector */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-slate-400">Material Glow:</span>
+            <span className="text-xs font-mono text-slate-500 font-semibold">Material Glow:</span>
             <div className="flex items-center gap-1.5">
               {COLOR_PALETTE.map(c => (
                 <button
@@ -770,7 +778,7 @@ export default function ThreeModellingStudio({
                   title={c.name}
                   className={`w-5 h-5 rounded-full transition-transform ${
                     currentColor === c.css
-                      ? 'scale-125 ring-2 ring-cyan-300'
+                      ? 'scale-125 ring-2 ring-blue-600'
                       : 'hover:scale-110 opacity-75 hover:opacity-100'
                   }`}
                   style={{ backgroundColor: c.css }}
@@ -781,14 +789,14 @@ export default function ThreeModellingStudio({
         </div>
       </div>
 
-      {/* Side Holographic Hand Tracking Canvas + Scene Hierarchy */}
+      {/* Side DEDICATED DARK WEBCAM HAND TRACKING WINDOW + Scene Hierarchy */}
       <div className="w-full lg:w-80 flex flex-col gap-3">
         <div className="flex items-center justify-between px-1">
-          <h3 className="font-display text-sm font-semibold text-cyan-400 flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4" />
-            <span>HOLO HAND SENSOR</span>
+          <h3 className="font-display text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-blue-600" />
+            <span>DARK SENSOR WINDOW</span>
           </h3>
-          <span className="text-[11px] font-mono text-slate-400">Webcam Vision</span>
+          <span className="text-[11px] font-mono text-slate-500">Video Strictly Hidden</span>
         </div>
 
         {/* Dark Holographic Skeleton Display */}
@@ -797,17 +805,17 @@ export default function ThreeModellingStudio({
         </div>
 
         {/* Scene Hierarchy Panel */}
-        <div className="glass-panel p-3 rounded-xl border border-cyan-500/20 flex flex-col gap-2 flex-1 min-h-[180px]">
-          <div className="flex items-center justify-between border-b border-cyan-500/20 pb-1.5">
-            <span className="text-xs font-mono font-semibold text-slate-300 flex items-center gap-1">
-              <Layers className="w-3.5 h-3.5 text-cyan-400" />
+        <div className="glass-panel p-3.5 rounded-2xl border border-sky-200 flex flex-col gap-2 flex-1 min-h-[180px]">
+          <div className="flex items-center justify-between border-b border-sky-100 pb-1.5">
+            <span className="text-xs font-mono font-bold text-slate-700 flex items-center gap-1">
+              <Layers className="w-3.5 h-3.5 text-blue-600" />
               <span>OBJECT HIERARCHY ({objects.length})</span>
             </span>
           </div>
 
           <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1">
             {objects.length === 0 ? (
-              <div className="text-xs font-mono text-slate-500 text-center py-4">
+              <div className="text-xs font-mono text-slate-400 text-center py-4">
                 No 3D objects in workspace
               </div>
             ) : (
@@ -815,20 +823,20 @@ export default function ThreeModellingStudio({
                 <div
                   key={obj.id}
                   onClick={() => selectObject(obj.id)}
-                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-mono cursor-pointer transition-all border ${
+                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-mono cursor-pointer transition-all border ${
                     selectedId === obj.id
-                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-md shadow-cyan-500/10'
-                      : 'bg-slate-900/60 text-slate-300 border-slate-800 hover:border-slate-700'
+                      ? 'bg-sky-50 text-blue-800 border-sky-300 shadow-sm font-semibold'
+                      : 'bg-white/80 text-slate-600 border-slate-200 hover:border-sky-300'
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     <span
-                      className="w-2.5 h-2.5 rounded-full"
+                      className="w-2.5 h-2.5 rounded-full shadow-sm"
                       style={{ backgroundColor: obj.color || '#00f0ff' }}
                     />
                     <span>{obj.name}</span>
                   </div>
-                  <span className="text-[10px] text-slate-500 uppercase">{obj.type}</span>
+                  <span className="text-[10px] text-slate-400 uppercase">{obj.type}</span>
                 </div>
               ))
             )}

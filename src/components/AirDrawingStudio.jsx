@@ -13,25 +13,25 @@ import {
   Save,
   Layers,
   Sparkles,
-  Eye,
   Sliders,
-  Palette
+  Palette,
+  RotateCcw
 } from 'lucide-react';
 
 const BRUSH_COLORS = [
-  { name: 'Holo Cyan', hex: '#00f0ff', glow: 'rgba(0, 240, 255, 0.8)' },
-  { name: 'Electric Blue', hex: '#3b82f6', glow: 'rgba(59, 130, 246, 0.8)' },
-  { name: 'Neon Violet', hex: '#a855f7', glow: 'rgba(168, 85, 247, 0.8)' },
-  { name: 'Laser Coral', hex: '#ff5c72', glow: 'rgba(255, 92, 114, 0.8)' },
-  { name: 'Cyber Lime', hex: '#10b981', glow: 'rgba(16, 185, 129, 0.8)' },
-  { name: 'Solar Amber', hex: '#f59e0b', glow: 'rgba(245, 158, 11, 0.8)' },
-  { name: 'Pure White', hex: '#ffffff', glow: 'rgba(255, 255, 255, 0.9)' }
+  { name: 'Cobalt Blue', hex: '#1d4ed8', glow: 'rgba(29, 78, 216, 0.4)' },
+  { name: 'Ice Cyan', hex: '#0284c7', glow: 'rgba(2, 132, 199, 0.4)' },
+  { name: 'Soft Violet', hex: '#7c3aed', glow: 'rgba(124, 58, 237, 0.4)' },
+  { name: 'Laser Coral', hex: '#f43f5e', glow: 'rgba(244, 63, 94, 0.4)' },
+  { name: 'Cyber Emerald', hex: '#059669', glow: 'rgba(5, 150, 105, 0.4)' },
+  { name: 'Solar Amber', hex: '#d97706', glow: 'rgba(217, 119, 6, 0.4)' },
+  { name: 'Deep Slate', hex: '#0f172a', glow: 'rgba(15, 23, 42, 0.3)' }
 ];
 
 const BRUSH_STYLES = [
   { id: 'glow', name: 'Laser Glow' },
   { id: 'solid', name: 'Clean Solid' },
-  { id: 'dots', name: 'Cyber Pulse' }
+  { id: 'pulse', name: 'Pulse Dotted' }
 ];
 
 export default function AirDrawingStudio({ onSaveProject }) {
@@ -40,10 +40,10 @@ export default function AirDrawingStudio({ onSaveProject }) {
   const containerRef = useRef(null);
 
   // Drawing state
-  const [color, setColor] = useState(BRUSH_COLORS[0].hex);
-  const [brushSize, setBrushSize] = useState(6);
+  const [colorIndex, setColorIndex] = useState(0);
+  const color = BRUSH_COLORS[colorIndex].hex;
+  const [brushSize, setBrushSize] = useState(7);
   const [brushStyle, setBrushStyle] = useState('glow');
-  const [isEraser, setIsEraser] = useState(false);
   const [history, setHistory] = useState([]);
   const [redoStack, setRedoStack] = useState([]);
   const [currentGesture, setCurrentGesture] = useState(GESTURES.NONE);
@@ -52,9 +52,11 @@ export default function AirDrawingStudio({ onSaveProject }) {
 
   // References for drawing tracking
   const isDrawingRef = useRef(false);
-  const currentPathRef = useRef([]);
+  const isErasingRef = useRef(false);
   const lastPointRef = useRef(null);
+  const lastPalmRef = useRef(null);
   const prevGestureRef = useRef(GESTURES.NONE);
+  const toolSwitchCooldownRef = useRef(0);
 
   // Handle canvas sizing
   useEffect(() => {
@@ -63,7 +65,6 @@ export default function AirDrawingStudio({ onSaveProject }) {
       const rect = containerRef.current.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
 
-      // Save content before resize
       const drawingCanvas = drawingCanvasRef.current;
       const ctx = drawingCanvas.getContext('2d');
       let imgData = null;
@@ -88,7 +89,7 @@ export default function AirDrawingStudio({ onSaveProject }) {
     return () => window.removeEventListener('resize', resizeCanvases);
   }, []);
 
-  // Subscribe to hand tracking events
+  // Subscribe to hand tracking events with exact gestures
   useEffect(() => {
     const unsub = handTracker.onResults((payload) => {
       const gesture = payload.primaryGesture;
@@ -104,168 +105,293 @@ export default function AirDrawingStudio({ onSaveProject }) {
       const width = overlay.width;
       const height = overlay.height;
 
-      // Clear overlay
+      // Clear overlay each frame
       overlayCtx.clearRect(0, 0, width, height);
 
-      // Render hand overlay directly on drawing canvas if enabled
+      // Render digital hand skeleton overlay on drawing canvas if enabled
       if (showHandOverlay && payload.hands && payload.hands.length > 0) {
         drawHandSkeletonOverlay(overlayCtx, payload.hands, width, height, dpr);
       }
 
-      // Process drawing gesture
       if (payload.hands && payload.hands.length > 0) {
         const hand = payload.hands[0];
         const indexTip = hand.indexTip;
+        // Palm center (landmark 9: Middle MCP or midpoint with wrist)
+        const palmCenter = hand.landmarks[9] || hand.landmarks[0];
 
-        const screenX = indexTip.x * width;
-        const screenY = indexTip.y * height;
+        const screenIndexX = indexTip.x * width;
+        const screenIndexY = indexTip.y * height;
+        const screenPalmX = palmCenter.x * width;
+        const screenPalmY = palmCenter.y * height;
 
-        // Draw cursor target on overlay
-        drawAirBrushCursor(overlayCtx, screenX, screenY, gesture, dpr);
+        // 1. ONE FINGER (INDEX ONLY): WRITE AND DRAW IN AIR
+        if (gesture === GESTURES.ONE_FINGER) {
+          isErasingRef.current = false;
+          drawAirBrushCursor(overlayCtx, screenIndexX, screenIndexY, dpr, color);
 
-        // Gesture handling:
-        // Two fingers -> Switch to eraser
-        const isTwoFingers = gesture === GESTURES.TWO_FINGERS;
-        if (isTwoFingers && !isEraser) {
-          setIsEraser(true);
-        } else if (gesture === GESTURES.INDEX_POINT && isEraser && prevGestureRef.current !== GESTURES.TWO_FINGERS) {
-          setIsEraser(false);
-        }
-
-        // Pointing gesture -> Draw continuous stroke
-        const activeDrawing = gesture === GESTURES.INDEX_POINT || (isTwoFingers && isEraser);
-
-        if (activeDrawing) {
           if (!isDrawingRef.current) {
-            // Start stroke
             isDrawingRef.current = true;
-            lastPointRef.current = { x: screenX, y: screenY };
-            currentPathRef.current = [{ x: screenX, y: screenY }];
+            lastPointRef.current = { x: screenIndexX, y: screenIndexY };
           } else {
-            // Continue stroke
             const prev = lastPointRef.current;
             if (prev) {
-              const currentPoint = { x: screenX, y: screenY };
-              drawSegment(drawCtx, prev, currentPoint, isEraser, dpr);
-              lastPointRef.current = currentPoint;
-              currentPathRef.current.push(currentPoint);
+              const curr = { x: screenIndexX, y: screenIndexY };
+              drawSegment(drawCtx, prev, curr, dpr, color, brushSize, brushStyle);
+              lastPointRef.current = curr;
             }
           }
-        } else {
-          // Stopped or paused drawing
+        }
+
+        // 2. OPEN PALM: REAL-TIME ERASER WHEREVER PALM GLIDES
+        else if (gesture === GESTURES.OPEN_PALM) {
           if (isDrawingRef.current) {
             isDrawingRef.current = false;
-            if (currentPathRef.current.length > 1) {
-              // Save snapshot to history
-              saveSnapshot();
-            }
-            currentPathRef.current = [];
+            saveSnapshot();
             lastPointRef.current = null;
+          }
+
+          isErasingRef.current = true;
+          const eraserRadius = 55 * dpr;
+
+          // Render glowing real-time open-palm eraser reticle
+          drawPalmEraserReticle(overlayCtx, screenPalmX, screenPalmY, eraserRadius, dpr);
+
+          // Erase from drawing canvas in real time
+          drawCtx.save();
+          drawCtx.globalCompositeOperation = 'destination-out';
+          drawCtx.beginPath();
+          drawCtx.arc(screenPalmX, screenPalmY, eraserRadius, 0, Math.PI * 2);
+          drawCtx.fill();
+
+          // Connect with previous palm point to avoid skipping during fast hand sweeps
+          if (lastPalmRef.current) {
+            drawCtx.lineWidth = eraserRadius * 2;
+            drawCtx.lineCap = 'round';
+            drawCtx.lineJoin = 'round';
+            drawCtx.beginPath();
+            drawCtx.moveTo(lastPalmRef.current.x, lastPalmRef.current.y);
+            drawCtx.lineTo(screenPalmX, screenPalmY);
+            drawCtx.stroke();
+          }
+          drawCtx.restore();
+
+          lastPalmRef.current = { x: screenPalmX, y: screenPalmY };
+        }
+
+        // 3. CLOSED FIST: PAUSE DRAWING AND STOP INTERACTION
+        else if (gesture === GESTURES.CLOSED_FIST) {
+          if (isDrawingRef.current || isErasingRef.current) {
+            isDrawingRef.current = false;
+            isErasingRef.current = false;
+            saveSnapshot();
+            lastPointRef.current = null;
+            lastPalmRef.current = null;
+          }
+          drawFistPauseIndicator(overlayCtx, screenPalmX, screenPalmY, dpr);
+        }
+
+        // 4. TWO FINGERS: SWITCH TOOLS OR MOVE BETWEEN OPTIONS
+        else if (gesture === GESTURES.TWO_FINGERS) {
+          if (isDrawingRef.current) {
+            isDrawingRef.current = false;
+            saveSnapshot();
+            lastPointRef.current = null;
+          }
+
+          const now = Date.now();
+          if (now - toolSwitchCooldownRef.current > 700) {
+            toolSwitchCooldownRef.current = now;
+            setColorIndex((prev) => (prev + 1) % BRUSH_COLORS.length);
+          }
+
+          drawToolSwitchCursor(overlayCtx, screenIndexX, screenIndexY, dpr);
+        }
+
+        // 5. PINCH: SELECT TOOL
+        else if (gesture === GESTURES.PINCH) {
+          if (isDrawingRef.current) {
+            isDrawingRef.current = false;
+            saveSnapshot();
+            lastPointRef.current = null;
+          }
+          drawPinchCursor(overlayCtx, screenIndexX, screenIndexY, dpr);
+        }
+
+        // Other gestures: finalize strokes
+        else {
+          if (isDrawingRef.current || isErasingRef.current) {
+            isDrawingRef.current = false;
+            isErasingRef.current = false;
+            saveSnapshot();
+            lastPointRef.current = null;
+            lastPalmRef.current = null;
           }
         }
 
         prevGestureRef.current = gesture;
       } else {
-        if (isDrawingRef.current) {
+        if (isDrawingRef.current || isErasingRef.current) {
           isDrawingRef.current = false;
+          isErasingRef.current = false;
           saveSnapshot();
-          currentPathRef.current = [];
           lastPointRef.current = null;
+          lastPalmRef.current = null;
         }
       }
     });
 
     return () => unsub();
-  }, [color, brushSize, brushStyle, isEraser, showHandOverlay]);
+  }, [colorIndex, brushSize, brushStyle, showHandOverlay]);
 
-  const drawSegment = (ctx, p1, p2, eraserMode, dpr) => {
+  // Stroke rendering
+  const drawSegment = (ctx, p1, p2, dpr, strokeColor, size, style) => {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = 'source-over';
 
-    if (eraserMode) {
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.lineWidth = brushSize * 3.5 * dpr;
+    if (style === 'glow') {
+      // Soft outer aura
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = (size + 8) * dpr;
+      ctx.shadowBlur = 14 * dpr;
+      ctx.shadowColor = strokeColor;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+
+      // Sharp inner laser core
+      ctx.globalAlpha = 1.0;
+      ctx.lineWidth = size * dpr;
+      ctx.shadowBlur = 3 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    } else if (style === 'pulse') {
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = size * dpr;
+      ctx.setLineDash([4 * dpr, 6 * dpr]);
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
     } else {
-      ctx.globalCompositeOperation = 'source-over';
-
-      if (brushStyle === 'glow') {
-        // Outer glow
-        ctx.strokeStyle = color;
-        ctx.lineWidth = (brushSize + 10) * dpr;
-        ctx.shadowBlur = 20 * dpr;
-        ctx.shadowColor = color;
-        ctx.globalAlpha = 0.45;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-
-        // Core laser line
-        ctx.globalAlpha = 1.0;
-        ctx.lineWidth = brushSize * dpr;
-        ctx.shadowBlur = 4 * dpr;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-      } else if (brushStyle === 'dots') {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = brushSize * dpr;
-        ctx.setLineDash([4 * dpr, 6 * dpr]);
-        ctx.shadowBlur = 8 * dpr;
-        ctx.shadowColor = color;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-      } else {
-        // Clean solid
-        ctx.strokeStyle = color;
-        ctx.lineWidth = brushSize * dpr;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-      }
+      // Clean solid
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = size * dpr;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
     }
+
     ctx.restore();
   };
 
-  const drawAirBrushCursor = (ctx, x, y, gesture, dpr) => {
+  // One Finger (Drawing) cursor
+  const drawAirBrushCursor = (ctx, x, y, dpr, strokeColor) => {
     ctx.save();
-    const isPencil = gesture === GESTURES.INDEX_POINT;
-    const isErase = isEraser || gesture === GESTURES.TWO_FINGERS;
-
-    // Reticle ring
-    ctx.strokeStyle = isErase ? '#ff5c72' : color;
+    ctx.strokeStyle = strokeColor;
     ctx.lineWidth = 2 * dpr;
     ctx.shadowBlur = 10 * dpr;
-    ctx.shadowColor = isErase ? '#ff5c72' : color;
+    ctx.shadowColor = strokeColor;
 
-    const r = (isErase ? brushSize * 1.8 : brushSize) * dpr + 6 * dpr;
+    const r = (brushSize + 5) * dpr;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Center laser dot
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(x, y, 3 * dpr, 0, Math.PI * 2);
     ctx.fill();
 
-    // Floating gesture hint
-    ctx.font = `600 ${11 * dpr}px 'Rajdhani', sans-serif`;
-    ctx.fillStyle = isErase ? '#ff5c72' : color;
-    ctx.fillText(
-      isErase ? 'ERASER' : isPencil ? 'AIR DRAW' : gesture,
-      x + r + 8 * dpr,
-      y + 4 * dpr
-    );
+    ctx.font = `bold ${11 * dpr}px 'Rajdhani', sans-serif`;
+    ctx.fillStyle = strokeColor;
+    ctx.fillText('WRITING (INDEX)', x + r + 8 * dpr, y + 4 * dpr);
+    ctx.restore();
+  };
+
+  // Open Palm (Eraser) reticle
+  const drawPalmEraserReticle = (ctx, x, y, radius, dpr) => {
+    ctx.save();
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 2.5 * dpr;
+    ctx.shadowBlur = 16 * dpr;
+    ctx.shadowColor = '#f43f5e';
+
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner translucent wipe circle
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.15)';
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crosshair tick marks
+    ctx.beginPath();
+    ctx.moveTo(x - radius - 6 * dpr, y);
+    ctx.lineTo(x + radius + 6 * dpr, y);
+    ctx.moveTo(x, y - radius - 6 * dpr);
+    ctx.lineTo(x, y + radius + 6 * dpr);
+    ctx.stroke();
+
+    ctx.font = `bold ${12 * dpr}px 'Rajdhani', sans-serif`;
+    ctx.fillStyle = '#e11d48';
+    ctx.textAlign = 'center';
+    ctx.fillText('OPEN PALM ERASER', x, y - radius - 8 * dpr);
+    ctx.restore();
+  };
+
+  // Fist pause indicator
+  const drawFistPauseIndicator = (ctx, x, y, dpr) => {
+    ctx.save();
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2 * dpr;
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.beginPath();
+    ctx.arc(x, y, 28 * dpr, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.font = `bold ${11 * dpr}px 'Rajdhani', sans-serif`;
+    ctx.fillStyle = '#d97706';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSED (FIST)', x, y + 40 * dpr);
+    ctx.restore();
+  };
+
+  // Two fingers tool switch cursor
+  const drawToolSwitchCursor = (ctx, x, y, dpr) => {
+    ctx.save();
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.arc(x, y, 20 * dpr, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.font = `bold ${11 * dpr}px 'Rajdhani', sans-serif`;
+    ctx.fillStyle = '#2563eb';
+    ctx.fillText('SWITCHING TOOL...', x + 26 * dpr, y + 4 * dpr);
+    ctx.restore();
+  };
+
+  // Pinch cursor
+  const drawPinchCursor = (ctx, x, y, dpr) => {
+    ctx.save();
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.arc(x, y, 16 * dpr, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.font = `bold ${11 * dpr}px 'Rajdhani', sans-serif`;
+    ctx.fillStyle = '#7c3aed';
+    ctx.fillText('PINCH (SELECT)', x + 22 * dpr, y + 4 * dpr);
     ctx.restore();
   };
 
@@ -285,12 +411,9 @@ export default function AirDrawingStudio({ onSaveProject }) {
         y: p.y * height
       }));
 
-      // Semi-transparent ghost lines
       ctx.save();
-      ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.4)';
       ctx.lineWidth = 1.5 * dpr;
-      ctx.shadowBlur = 8 * dpr;
-      ctx.shadowColor = '#00f0ff';
 
       connections.forEach(([i1, i2]) => {
         ctx.beginPath();
@@ -299,9 +422,8 @@ export default function AirDrawingStudio({ onSaveProject }) {
         ctx.stroke();
       });
 
-      // Nodes
       pts.forEach((p, idx) => {
-        ctx.fillStyle = idx === 8 ? '#00f0ff' : 'rgba(139, 92, 246, 0.7)';
+        ctx.fillStyle = idx === 8 ? '#0284c7' : 'rgba(124, 58, 237, 0.6)';
         ctx.beginPath();
         ctx.arc(p.x, p.y, (idx === 8 ? 5 : 2.5) * dpr, 0, Math.PI * 2);
         ctx.fill();
@@ -353,30 +475,32 @@ export default function AirDrawingStudio({ onSaveProject }) {
     }
   };
 
-  const handleClear = () => {
-    const canvas = drawingCanvasRef.current;
-    if (!canvas) return;
-    saveSnapshot();
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Clear entire canvas separately with safety
+  const handleClearEntireCanvas = () => {
+    if (window.confirm('Clear the entire air drawing canvas?')) {
+      const canvas = drawingCanvasRef.current;
+      if (!canvas) return;
+      saveSnapshot();
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
   };
 
   const handleDownloadPNG = () => {
     const canvas = drawingCanvasRef.current;
     if (!canvas) return;
 
-    // Create export canvas with futuristic dark background
     const exportCanvas = document.createElement('canvas');
     exportCanvas.width = canvas.width;
     exportCanvas.height = canvas.height;
     const ctx = exportCanvas.getContext('2d');
 
-    // Holographic studio background
-    ctx.fillStyle = '#060c1d';
+    // Light pearl futuristic backdrop for export
+    ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
 
-    // Draw grid
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+    // Subtle cyan grid
+    ctx.strokeStyle = 'rgba(2, 132, 199, 0.08)';
     ctx.lineWidth = 1;
     for (let x = 0; x < exportCanvas.width; x += 40) {
       ctx.beginPath();
@@ -391,24 +515,21 @@ export default function AirDrawingStudio({ onSaveProject }) {
       ctx.stroke();
     }
 
-    // Draw artwork
     ctx.drawImage(canvas, 0, 0);
 
-    // Signature watermark
     ctx.font = '600 16px "Orbitron", sans-serif';
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.6)';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText('HOLOGRAPHIC DESIGNER • AIR DRAWING STUDIO', 30, exportCanvas.height - 30);
 
     const link = document.createElement('a');
-    link.download = `holo-air-drawing-${Date.now()}.png`;
+    link.download = `air-drawing-${Date.now()}.png`;
     link.href = exportCanvas.toDataURL('image/png');
     link.click();
 
     confetti({
-      particleCount: 60,
-      spread: 70,
-      origin: { y: 0.8 },
-      colors: ['#00f0ff', '#3b82f6', '#8b5cf6']
+      particleCount: 50,
+      spread: 60,
+      origin: { y: 0.85 }
     });
   };
 
@@ -441,93 +562,83 @@ export default function AirDrawingStudio({ onSaveProject }) {
     });
   };
 
-  // Mouse / Touch fallback for testing without camera
-  const handlePointerDown = (e) => {
-    if (handTracker.status === 'ACTIVE') return;
-    const canvas = drawingCanvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const x = (e.clientX - rect.left) * dpr;
-    const y = (e.clientY - rect.top) * dpr;
-
-    isDrawingRef.current = true;
-    lastPointRef.current = { x, y };
-  };
-
-  const handlePointerMove = (e) => {
-    if (handTracker.status === 'ACTIVE' || !isDrawingRef.current) return;
-    const canvas = drawingCanvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const x = (e.clientX - rect.left) * dpr;
-    const y = (e.clientY - rect.top) * dpr;
-
-    const ctx = canvas.getContext('2d');
-    const prev = lastPointRef.current;
-    if (prev) {
-      drawSegment(ctx, prev, { x, y }, isEraser, dpr);
-      lastPointRef.current = { x, y };
-    }
-  };
-
-  const handlePointerUp = () => {
-    if (handTracker.status === 'ACTIVE') return;
-    if (isDrawingRef.current) {
-      isDrawingRef.current = false;
-      saveSnapshot();
-      lastPointRef.current = null;
-    }
-  };
-
   return (
     <div className="flex flex-col lg:flex-row h-full gap-4 p-2 sm:p-4">
-      {/* Main Drawing Viewport */}
-      <div className="flex-1 flex flex-col glass-panel tech-corners rounded-xl overflow-hidden relative min-h-[500px]">
-        {/* Studio Top Control Strip */}
-        <div className="flex flex-wrap items-center justify-between p-3 border-b border-cyan-500/20 bg-slate-900/60 backdrop-blur-md gap-2 z-10">
+      {/* Main Drawing Studio Panel */}
+      <div className="flex-1 flex flex-col glass-panel tech-corners rounded-2xl overflow-hidden relative min-h-[520px]">
+        {/* Dynamic Mode Announcement Banner */}
+        <div
+          className={`px-4 py-2 flex items-center justify-between text-xs font-mono font-bold transition-colors ${
+            currentGesture === GESTURES.ONE_FINGER
+              ? 'bg-sky-500/15 text-sky-800 border-b border-sky-300'
+              : currentGesture === GESTURES.OPEN_PALM
+              ? 'bg-rose-500/15 text-rose-800 border-b border-rose-300'
+              : currentGesture === GESTURES.CLOSED_FIST
+              ? 'bg-amber-500/15 text-amber-800 border-b border-amber-300'
+              : currentGesture === GESTURES.TWO_FINGERS
+              ? 'bg-blue-500/15 text-blue-800 border-b border-blue-300'
+              : 'bg-slate-100/80 text-slate-700 border-b border-slate-200'
+          }`}
+        >
           <div className="flex items-center gap-2">
+            <span className="text-base">
+              {GESTURE_INFO[currentGesture]?.icon || '🖐️'}
+            </span>
+            <span className="tracking-wide">
+              {currentGesture === GESTURES.ONE_FINGER
+                ? '✍️ ONE FINGER: AIR WRITING / DRAWING ACTIVE'
+                : currentGesture === GESTURES.OPEN_PALM
+                ? '✋ OPEN PALM: REAL-TIME ERASER ACTIVE (GLIDE PALM OVER DRAWING)'
+                : currentGesture === GESTURES.CLOSED_FIST
+                ? '✊ CLOSED FIST: PAUSED / STOPPED'
+                : currentGesture === GESTURES.TWO_FINGERS
+                ? '✌️ TWO FINGERS: SWITCHING TOOLS / PALETTE'
+                : 'RAISE HAND IN FRONT OF CAMERA TO DRAW OR ERASE'}
+            </span>
+          </div>
+
+          <span className="text-[11px] font-semibold opacity-75 hidden sm:inline">
+            Active Mode: {GESTURE_INFO[currentGesture]?.badge || 'STANDBY'}
+          </span>
+        </div>
+
+        {/* Studio Toolbar */}
+        <div className="flex flex-wrap items-center justify-between p-3 border-b border-sky-100 bg-white/80 backdrop-blur-md gap-2 z-10">
+          <div className="flex items-center gap-3">
             {/* Color Palette */}
-            <div className="flex items-center gap-1.5 p-1 bg-slate-950/70 rounded-lg border border-cyan-500/30">
-              {BRUSH_COLORS.map(c => (
+            <div className="flex items-center gap-1.5 p-1 bg-slate-50/90 rounded-xl border border-sky-200">
+              {BRUSH_COLORS.map((c, idx) => (
                 <button
                   key={c.hex}
-                  onClick={() => {
-                    setColor(c.hex);
-                    setIsEraser(false);
-                  }}
+                  onClick={() => setColorIndex(idx)}
                   title={c.name}
                   className={`w-6 h-6 rounded-full transition-transform ${
-                    color === c.hex && !isEraser
-                      ? 'scale-125 ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-900'
+                    colorIndex === idx
+                      ? 'scale-125 ring-2 ring-blue-600 ring-offset-2 ring-offset-white'
                       : 'hover:scale-110 opacity-80 hover:opacity-100'
                   }`}
-                  style={{ backgroundColor: c.hex, boxShadow: `0 0 10px ${c.glow}` }}
+                  style={{ backgroundColor: c.hex, boxShadow: `0 2px 6px ${c.glow}` }}
                 />
               ))}
             </div>
 
-            {/* Eraser Button */}
+            {/* Clear Entire Canvas Separately */}
             <button
-              onClick={() => setIsEraser(!isEraser)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-                isEraser
-                  ? 'bg-rose-500/25 border-rose-400 text-rose-300 shadow-lg shadow-rose-500/20'
-                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-cyan-400'
-              }`}
+              onClick={handleClearEntireCanvas}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-all shadow-sm"
+              title="Clear Entire Drawing Canvas"
             >
-              <Eraser className="w-3.5 h-3.5" />
-              <span>Eraser (Two Fingers)</span>
+              <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+              <span>Clear Canvas</span>
             </button>
           </div>
 
-          {/* Action buttons */}
+          {/* Action Buttons */}
           <div className="flex items-center gap-2">
             <button
               onClick={handleUndo}
               disabled={history.length === 0}
-              className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 disabled:opacity-30 border border-slate-700"
+              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-30 border border-slate-200"
               title="Undo"
             >
               <Undo2 className="w-4 h-4" />
@@ -535,19 +646,12 @@ export default function AirDrawingStudio({ onSaveProject }) {
             <button
               onClick={handleRedo}
               disabled={redoStack.length === 0}
-              className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 disabled:opacity-30 border border-slate-700"
+              className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-30 border border-slate-200"
               title="Redo"
             >
               <Redo2 className="w-4 h-4" />
             </button>
-            <button
-              onClick={handleClear}
-              className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-950/50 text-rose-400 border border-slate-700 hover:border-rose-500"
-              title="Clear Canvas"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-            <div className="h-4 w-[1px] bg-cyan-500/30 mx-1" />
+            <div className="h-5 w-[1px] bg-slate-200 mx-1" />
             <button
               onClick={handleDownloadPNG}
               className="holo-btn-secondary py-1.5 px-3 text-xs"
@@ -570,17 +674,14 @@ export default function AirDrawingStudio({ onSaveProject }) {
         {/* Canvases Workspace Container */}
         <div
           ref={containerRef}
-          className="flex-1 relative cursor-crosshair overflow-hidden bg-slate-950/80"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
+          className="flex-1 relative cursor-crosshair overflow-hidden bg-white"
         >
-          {/* Holographic cyber grid */}
+          {/* Subtle light cyber grid */}
           <div
-            className="absolute inset-0 pointer-events-none opacity-20"
+            className="absolute inset-0 pointer-events-none opacity-40"
             style={{
-              backgroundImage: `linear-gradient(to right, rgba(0, 240, 255, 0.1) 1px, transparent 1px),
-                                linear-gradient(to bottom, rgba(0, 240, 255, 0.1) 1px, transparent 1px)`,
+              backgroundImage: `linear-gradient(to right, rgba(2, 132, 199, 0.08) 1px, transparent 1px),
+                                linear-gradient(to bottom, rgba(2, 132, 199, 0.08) 1px, transparent 1px)`,
               backgroundSize: '40px 40px'
             }}
           />
@@ -588,79 +689,63 @@ export default function AirDrawingStudio({ onSaveProject }) {
           {/* Persistent drawing canvas */}
           <canvas ref={drawingCanvasRef} className="absolute inset-0 w-full h-full" />
 
-          {/* Dynamic real-time overlay canvas (ghost hand skeleton & cursor) */}
+          {/* Overlay canvas (cursor, open-palm eraser ring, ghost hand) */}
           <canvas
             ref={overlayCanvasRef}
             className="absolute inset-0 w-full h-full pointer-events-none"
           />
 
-          {/* Gesture Floating Status Pill */}
-          <div className="absolute bottom-4 left-4 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-cyan-500/40 text-xs font-mono text-cyan-300 pointer-events-none">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-            <span>GESTURE: {GESTURE_INFO[currentGesture]?.badge || currentGesture}</span>
-            <span className="text-slate-500">|</span>
-            <span className="text-slate-400">
-              {currentGesture === GESTURES.INDEX_POINT
-                ? 'INDEX EXTENDED: DRAWING'
-                : currentGesture === GESTURES.TWO_FINGERS
-                ? 'TWO FINGERS: ERASING'
-                : currentGesture === GESTURES.OPEN_PALM
-                ? 'OPEN PALM: PAUSED'
-                : 'POINT INDEX FINGER IN AIR TO DRAW'}
-            </span>
-          </div>
-
-          {/* Toggle Overlay & PiP buttons */}
+          {/* Toggle buttons in corner */}
           <div className="absolute bottom-4 right-4 flex items-center gap-2 z-10">
             <button
               onClick={() => setShowHandOverlay(!showHandOverlay)}
-              className={`px-2.5 py-1 rounded-md text-xs font-mono border backdrop-blur-md transition-all ${
+              className={`px-3 py-1 rounded-lg text-xs font-mono border backdrop-blur-md transition-all shadow-sm ${
                 showHandOverlay
-                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
-                  : 'bg-slate-900/80 text-slate-400 border-slate-700'
+                  ? 'bg-sky-50 text-sky-700 border-sky-300'
+                  : 'bg-white/90 text-slate-500 border-slate-200'
               }`}
             >
               Ghost Hand: {showHandOverlay ? 'ON' : 'OFF'}
             </button>
             <button
               onClick={() => setShowSideTracker(!showSideTracker)}
-              className={`px-2.5 py-1 rounded-md text-xs font-mono border backdrop-blur-md transition-all ${
+              className={`px-3 py-1 rounded-lg text-xs font-mono border backdrop-blur-md transition-all shadow-sm ${
                 showSideTracker
-                  ? 'bg-purple-500/20 text-purple-300 border-purple-500/50'
-                  : 'bg-slate-900/80 text-slate-400 border-slate-700'
+                  ? 'bg-purple-50 text-purple-700 border-purple-300'
+                  : 'bg-white/90 text-slate-500 border-slate-200'
               }`}
             >
-              HUD Tracker: {showSideTracker ? 'ON' : 'OFF'}
+              Sensor Window: {showSideTracker ? 'ON' : 'OFF'}
             </button>
           </div>
         </div>
 
         {/* Brush Settings Bottom Drawer */}
-        <div className="p-3 border-t border-cyan-500/20 bg-slate-900/70 backdrop-blur-md flex flex-wrap items-center justify-between gap-4">
+        <div className="p-3 border-t border-sky-100 bg-slate-50/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono text-slate-400">Brush Size:</span>
+              <span className="text-xs font-mono text-slate-600 font-semibold">Brush Size:</span>
               <input
                 type="range"
                 min="2"
                 max="36"
                 value={brushSize}
                 onChange={(e) => setBrushSize(Number(e.target.value))}
-                className="w-28 accent-cyan-400 cursor-pointer"
+                className="w-28 accent-blue-600 cursor-pointer"
               />
-              <span className="text-xs font-mono text-cyan-300 w-6">{brushSize}px</span>
+              <span className="text-xs font-mono text-blue-700 font-bold w-6">{brushSize}px</span>
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-mono text-slate-400">Style:</span>
+              <span className="text-xs font-mono text-slate-600 font-semibold">Style:</span>
               {BRUSH_STYLES.map(style => (
                 <button
                   key={style.id}
                   onClick={() => setBrushStyle(style.id)}
-                  className={`px-2.5 py-1 rounded text-xs font-mono border transition-all ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-mono border transition-all ${
                     brushStyle === style.id
-                      ? 'bg-cyan-500/25 border-cyan-400 text-cyan-300'
-                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-blue-400'
                   }`}
                 >
                   {style.name}
@@ -669,21 +754,21 @@ export default function AirDrawingStudio({ onSaveProject }) {
             </div>
           </div>
 
-          <div className="text-xs text-slate-400 font-mono hidden md:block">
-            Tip: Keep hand ~1.5 - 2 feet away from webcam with good ambient lighting.
+          <div className="text-xs text-slate-500 font-mono hidden md:block">
+            ✨ Tip: Open palm glides across drawing to erase in real time.
           </div>
         </div>
       </div>
 
-      {/* Side Holographic Hand Tracking Canvas (Dark Skeleton Mode) */}
+      {/* Side DEDICATED DARK WEBCAM HAND TRACKING WINDOW (Contrast Feature) */}
       {showSideTracker && (
         <div className="w-full lg:w-80 flex flex-col gap-3">
           <div className="flex items-center justify-between px-1">
-            <h3 className="font-display text-sm font-semibold text-cyan-400 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4" />
-              <span>HOLO HAND SENSOR</span>
+            <h3 className="font-display text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-blue-600" />
+              <span>DARK SENSOR WINDOW</span>
             </h3>
-            <span className="text-[11px] font-mono text-slate-400">MediaPipe Vision</span>
+            <span className="text-[11px] font-mono text-slate-500">Video Strictly Hidden</span>
           </div>
 
           {/* Dark Webcam Holographic Skeleton */}
@@ -691,26 +776,30 @@ export default function AirDrawingStudio({ onSaveProject }) {
             <HolographicHandCanvas compact={true} showControls={true} />
           </div>
 
-          {/* Gesture Quick Reference Card */}
-          <div className="glass-panel p-3 rounded-xl border border-cyan-500/20 text-xs font-mono flex flex-col gap-2">
-            <div className="text-slate-300 font-semibold text-xs border-b border-cyan-500/20 pb-1">
-              Active Air Gestures:
+          {/* Exact Hand Gestures Card */}
+          <div className="glass-panel p-3.5 rounded-xl border border-sky-200 text-xs font-mono flex flex-col gap-2">
+            <div className="text-slate-800 font-bold text-xs border-b border-sky-100 pb-1.5">
+              Updated Gesture Controls:
             </div>
-            <div className="flex items-center justify-between text-slate-300">
-              <span className="text-cyan-300">☝️ Index Point:</span>
-              <span>Draw Air Stroke</span>
+            <div className="flex items-center justify-between">
+              <span className="text-blue-700 font-bold">☝️ One Finger:</span>
+              <span className="text-slate-700">Write / Draw Air Stroke</span>
             </div>
-            <div className="flex items-center justify-between text-slate-300">
-              <span className="text-purple-300">✌️ Two Fingers:</span>
-              <span>Eraser Tool</span>
+            <div className="flex items-center justify-between">
+              <span className="text-rose-600 font-bold">✋ Open Palm:</span>
+              <span className="text-slate-700">Real-Time Eraser</span>
             </div>
-            <div className="flex items-center justify-between text-slate-300">
-              <span className="text-emerald-300">✋ Open Palm:</span>
-              <span>Pause / Hover</span>
+            <div className="flex items-center justify-between">
+              <span className="text-amber-600 font-bold">✊ Closed Fist:</span>
+              <span className="text-slate-700">Pause / Stop Drawing</span>
             </div>
-            <div className="flex items-center justify-between text-slate-300">
-              <span className="text-rose-300">✊ Closed Fist:</span>
-              <span>Stop Drawing</span>
+            <div className="flex items-center justify-between">
+              <span className="text-purple-700 font-bold">🤏 Pinch:</span>
+              <span className="text-slate-700">Select Tool / Option</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-indigo-600 font-bold">✌️ Two Fingers:</span>
+              <span className="text-slate-700">Switch Tools / Colors</span>
             </div>
           </div>
         </div>

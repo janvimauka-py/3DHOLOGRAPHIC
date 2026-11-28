@@ -336,7 +336,7 @@ export default function HolographicHandCanvas({
   return (
     <div
       ref={containerRef}
-      className={`relative rounded-xl overflow-hidden glass-panel tech-corners flex flex-col ${
+      className={`relative rounded-xl overflow-hidden dark-tracking-frame tech-corners flex flex-col ${
         compact ? 'h-64' : 'h-full min-h-[420px]'
       }`}
       onPointerMove={handlePointerMove}
